@@ -1,0 +1,337 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user registered in Attendance Pro (default admin code 1001).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Verified Google email of admin" },
+        "adminCode": { "type": "string", "description": "Admin access code (1001)" },
+        "displayName": { "type": "string", "description": "Admin display name" },
+        "passwordHash": { "type": "string", "description": "Optional SHA-256 hex digest of 1001:password for unified login" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["email", "adminCode", "displayName", "createdAt", "updatedAt"]
+    },
+    "EmployeeAccount": {
+      "title": "EmployeeAccount",
+      "description": "Cloud employee directory record keyed by employeeCode linking code+password credentials to a user UID without exposing PII.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string", "description": "Unique employee code assigned by admin" },
+        "localEmployeeId": { "type": "integer", "description": "Admin Room employee ID reference" },
+        "employeeName": { "type": "string", "description": "Employee display name" },
+        "department": { "type": "string", "description": "Employee department" },
+        "jobTitle": { "type": "string", "description": "Employee job title" },
+        "active": { "type": "boolean", "description": "Whether employee is active" },
+        "claimedUid": { "type": "string", "description": "Firebase Auth UID of the claiming employee (empty if unclaimed or reset)" },
+        "passwordHash": { "type": "string", "description": "SHA-256 hex digest of employeeCode:password (empty if unset or reset by admin)" },
+        "resetVersion": { "type": "integer", "description": "Incremented when admin resets password" },
+        "canEditSalary": { "type": "boolean", "description": "Whether admin permits this employee to edit their own salary settings" },
+        "photoBase64": { "type": "string", "description": "Optional compressed JPEG Base64 profile photo bound to employeeCode" },
+        "section": { "type": "string", "description": "Optional sub-section or shift name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["employeeCode", "localEmployeeId", "employeeName", "department", "jobTitle", "active", "claimedUid", "passwordHash", "resetVersion", "createdAt", "updatedAt"]
+    },
+    "UserLink": {
+      "title": "UserLink",
+      "description": "Maps a signed-in Firebase UID to its verified role (ADMIN or EMPLOYEE) and bound code.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "role": { "type": "string", "enum": ["ADMIN", "EMPLOYEE"], "description": "Session role" },
+        "employeeCode": { "type": "string", "description": "1001 for Admin or employeeCode for Employee" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "role", "employeeCode", "createdAt", "updatedAt"]
+    },
+    "EmployeeMonthBundle": {
+      "title": "EmployeeMonthBundle",
+      "description": "Admin-managed monthly attendance bundle for a single employee (read-only for that employee).",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string", "description": "Employee code owning these attendance records" },
+        "employeeName": { "type": "string", "description": "Employee display name" },
+        "month": { "type": "string", "description": "Target month formatted YYYY-MM" },
+        "records": { "type": "array", "description": "Up to 31 daily attendance record maps for the month" },
+        "updatedByAdminUid": { "type": "string", "description": "UID of admin who synced this month" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["employeeCode", "employeeName", "month", "records", "updatedByAdminUid", "createdAt", "updatedAt"]
+    },
+    "DayComment": {
+      "title": "DayComment",
+      "description": "Daily attendance comment or inquiry submitted by an employee to the admin for a specific date.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string", "description": "Employee code" },
+        "employeeName": { "type": "string", "description": "Employee display name" },
+        "employeeUid": { "type": "string", "description": "Author Firebase UID" },
+        "date": { "type": "string", "description": "Target date YYYY-MM-DD" },
+        "month": { "type": "string", "description": "Target month YYYY-MM" },
+        "commentText": { "type": "string", "description": "Employee comment message" },
+        "adminReply": { "type": "string", "description": "Admin reply message (editable by admin only)" },
+        "status": { "type": "string", "enum": ["PENDING", "REVIEWED", "RESOLVED"], "description": "Review state controlled by admin" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["employeeCode", "employeeName", "employeeUid", "date", "month", "commentText", "adminReply", "status", "createdAt", "updatedAt"]
+    },
+    "CompanyPolicy": {
+      "title": "CompanyPolicy",
+      "description": "Shared company schedule, official holidays, and attendance symbols published by admin.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "description": "Company display name" },
+        "standardCheckInTime": { "type": "string", "description": "Standard shift start HH:mm" },
+        "standardCheckOutTime": { "type": "string", "description": "Standard shift end HH:mm" },
+        "weeklyRestDays": { "type": "array", "description": "Calendar day-of-week ints for rest days" },
+        "holidays": { "type": "array", "description": "List of official holiday maps" },
+        "symbols": { "type": "array", "description": "List of attendance symbol maps" },
+        "adminAnnouncement": { "type": "string", "description": "Optional broadcast notice from admin to all employees" },
+        "updatedByAdminUid": { "type": "string", "description": "Admin UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["companyName", "standardCheckInTime", "standardCheckOutTime", "weeklyRestDays", "holidays", "symbols", "updatedByAdminUid", "createdAt", "updatedAt"]
+    },
+    "SalaryProfileCloud": {
+      "title": "SalaryProfileCloud",
+      "description": "Shared per-employee (or Admin 1001) salary configuration, overtime rules, and tax preferences keyed by employeeCode.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string", "description": "Employee code or 1001 for Admin/Default template" },
+        "basicSalary": { "type": "number" },
+        "socialInsurance": { "type": "number" },
+        "fixedAllowances": { "type": "number" },
+        "workAllowance": { "type": "number" },
+        "mealAllowance": { "type": "number" },
+        "specialAllowance": { "type": "number" },
+        "attendanceBonus": { "type": "number" },
+        "otherFixedEarnings": { "type": "number" },
+        "otherDeductions": { "type": "number" },
+        "monthlyWorkingHours": { "type": "number" },
+        "nightShiftHours": { "type": "integer" },
+        "nightShiftMultipliers": { "type": "string" },
+        "overtimeMealAmount": { "type": "number" },
+        "saturdayHours": { "type": "number" },
+        "saturdayNightHours": { "type": "number" },
+        "overnightHours": { "type": "number" },
+        "fridayCalcMode": { "type": "string" },
+        "fridayHours": { "type": "number" },
+        "fridayMultiplier": { "type": "number" },
+        "fridayIncludeMeal": { "type": "boolean" },
+        "officialHolidayCalcMode": { "type": "string" },
+        "officialHolidayHours": { "type": "number" },
+        "officialHolidayMultiplier": { "type": "number" },
+        "officialHolidayIncludeMeal": { "type": "boolean" },
+        "taxYear": { "type": "integer" },
+        "personalExemptionAnnual": { "type": "number" },
+        "customTaxBracketsJson": { "type": "string" },
+        "mealAllowanceTaxExempt": { "type": "boolean" },
+        "specialAllowanceTaxExempt": { "type": "boolean" },
+        "settingsLocked": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "basicSalary", "socialInsurance", "monthlyWorkingHours", "taxYear", "clientUpdatedAt", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "SalaryItemCloud": {
+      "title": "SalaryItemCloud",
+      "description": "Custom earning or deduction salary item scoped to ALL or a specific employeeCode.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string", "description": "ALL for global items or specific employeeCode" },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "fixedItem": { "type": "boolean" },
+        "taxable": { "type": "boolean" },
+        "insurable": { "type": "boolean" },
+        "deduction": { "type": "boolean" },
+        "category": { "type": "string" },
+        "calculationMethod": { "type": "string" },
+        "monthScope": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "clientCreatedAt": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "name", "amount", "category", "calculationMethod", "enabled", "clientUpdatedAt", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "SalarySnapshotCloud": {
+      "title": "SalarySnapshotCloud",
+      "description": "Historical monthly frozen salary snapshot and actual payslip reconciliation keyed by {employeeCode}_{YYYY-MM}.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string" },
+        "month": { "type": "string" },
+        "basicSalary": { "type": "number" },
+        "socialInsurance": { "type": "number" },
+        "fixedAllowances": { "type": "number" },
+        "workAllowance": { "type": "number" },
+        "mealAllowance": { "type": "number" },
+        "specialAllowance": { "type": "number" },
+        "attendanceBonus": { "type": "number" },
+        "otherFixedEarnings": { "type": "number" },
+        "otherDeductions": { "type": "number" },
+        "monthlyWorkingHours": { "type": "number" },
+        "nightShiftHours": { "type": "integer" },
+        "nightShiftMultipliers": { "type": "string" },
+        "overtimeMealAmount": { "type": "number" },
+        "saturdayHours": { "type": "number" },
+        "saturdayNightHours": { "type": "number" },
+        "overnightHours": { "type": "number" },
+        "fridayCalcMode": { "type": "string" },
+        "fridayHours": { "type": "number" },
+        "fridayMultiplier": { "type": "number" },
+        "fridayIncludeMeal": { "type": "boolean" },
+        "officialHolidayCalcMode": { "type": "string" },
+        "officialHolidayHours": { "type": "number" },
+        "officialHolidayMultiplier": { "type": "number" },
+        "officialHolidayIncludeMeal": { "type": "boolean" },
+        "taxYear": { "type": "integer" },
+        "personalExemptionAnnual": { "type": "number" },
+        "customTaxBracketsJson": { "type": "string" },
+        "mealAllowanceTaxExempt": { "type": "boolean" },
+        "specialAllowanceTaxExempt": { "type": "boolean" },
+        "finalized": { "type": "boolean" },
+        "actualGrossSalary": { "type": "number" },
+        "actualSocialInsurance": { "type": "number" },
+        "actualTax": { "type": "number" },
+        "actualNetSalary": { "type": "number" },
+        "actualNote": { "type": "string" },
+        "clientUpdatedAt": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "month", "basicSalary", "socialInsurance", "monthlyWorkingHours", "taxYear", "finalized", "clientUpdatedAt", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave request submitted without leaveType (UNASSIGNED); Admin assigns leaveType (V/C/S/FH), approves/rejects/edits/cancels, or creates directly.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "employeeUid": { "type": "string" },
+        "leaveType": { "type": "string", "enum": ["UNASSIGNED", "V", "C", "S", "FH", "OTHER"] },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "daysCount": { "type": "integer" },
+        "reason": { "type": "string" },
+        "attachmentImageBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
+        "adminReply": { "type": "string" },
+        "reviewedByUid": { "type": "string" },
+        "reviewedByName": { "type": "string" },
+        "reviewedAtMs": { "type": "integer" },
+        "exceptionOverride": { "type": "boolean" },
+        "lastEditedByName": { "type": "string" },
+        "lastEditedAtMs": { "type": "integer" },
+        "editHistory": { "type": "string" },
+        "createdByRole": { "type": "string", "enum": ["EMPLOYEE", "ADMIN"] },
+        "replacingEmployeeName": { "type": "string" },
+        "directManagerName": { "type": "string" },
+        "directSupervisorName": { "type": "string" },
+        "returnToWorkDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "employeeName", "employeeUid", "leaveType", "startDate", "endDate", "reason", "status", "adminReply", "reviewedByUid", "createdAt", "updatedAt"]
+    },
+    "LeaveBalance": {
+      "title": "LeaveBalance",
+      "description": "Per-employee annual and casual leave quotas for a given calendar year keyed by {employeeCode}_{year}.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string" },
+        "year": { "type": "integer" },
+        "annualQuota": { "type": "number" },
+        "casualQuota": { "type": "number" },
+        "updatedByAdminUid": { "type": "string" },
+        "updatedByAdminName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "year", "annualQuota", "casualQuota", "updatedByAdminUid", "updatedByAdminName", "createdAt", "updatedAt"]
+    },
+    "LeaveAdjustment": {
+      "title": "LeaveAdjustment",
+      "description": "Audit-logged manual leave balance addition, deduction, or adjustment applied by Admin.",
+      "type": "object",
+      "properties": {
+        "employeeCode": { "type": "string" },
+        "year": { "type": "integer" },
+        "leaveType": { "type": "string", "enum": ["V", "C"] },
+        "deltaDays": { "type": "number" },
+        "reason": { "type": "string" },
+        "adjustmentDate": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeCode", "year", "leaveType", "deltaDays", "reason", "adjustmentDate", "adminUid", "adminName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts (bootstrapped admin talat2023@gmail.com)"
+    },
+    "/employee_accounts/{employeeCode}": {
+      "schema": { "$ref": "#/entities/EmployeeAccount" },
+      "description": "Employee cloud credentials and ownership binding keyed by employeeCode"
+    },
+    "/user_links/{userId}": {
+      "schema": { "$ref": "#/entities/UserLink" },
+      "description": "User session role and bound code per UID"
+    },
+    "/employee_months/{monthDocId}": {
+      "schema": { "$ref": "#/entities/EmployeeMonthBundle" },
+      "description": "Per-employee monthly attendance records keyed by {employeeCode}_{YYYY-MM}"
+    },
+    "/day_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/DayComment" },
+      "description": "Daily employee comments sent to admin and admin replies"
+    },
+    "/company_policies/{policyId}": {
+      "schema": { "$ref": "#/entities/CompanyPolicy" },
+      "description": "Shared company schedule, holidays, and attendance symbols"
+    },
+    "/salary_profiles_cloud/{employeeCode}": {
+      "schema": { "$ref": "#/entities/SalaryProfileCloud" },
+      "description": "Synced salary settings per employeeCode (and 1001 for Admin)"
+    },
+    "/salary_items_cloud/{itemId}": {
+      "schema": { "$ref": "#/entities/SalaryItemCloud" },
+      "description": "Synced custom salary items scoped by employeeCode or ALL"
+    },
+    "/salary_snapshots_cloud/{snapshotDocId}": {
+      "schema": { "$ref": "#/entities/SalarySnapshotCloud" },
+      "description": "Synced monthly salary snapshots and payslip reconciliation"
+    },
+    "/leave_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Employee leave requests and Admin-assigned leave decisions"
+    },
+    "/leave_balances/{balanceDocId}": {
+      "schema": { "$ref": "#/entities/LeaveBalance" },
+      "description": "Per-employee annual and casual leave quotas per year"
+    },
+    "/leave_adjustments/{adjustmentId}": {
+      "schema": { "$ref": "#/entities/LeaveAdjustment" },
+      "description": "Manual leave balance adjustment history per employee and year"
+    }
+  }
+}

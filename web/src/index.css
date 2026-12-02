@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #132238;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #4F46E5;
+  --color-on-secondary: #FFFFFF;
+  --color-tertiary: #0D9488;
+  --color-bg: #F3F6FA;
+  --color-surface: #FFFFFF;
+  --color-surface-variant: #E8EEF6;
+  --color-border: #DCE4F0;
+  --color-text-main: #0F172A;
+  --color-text-muted: #475569;
+  --hero-gradient: linear-gradient(135deg, #091B3A 0%, #0F2C59 50%, #1D4ED8 100%);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.hero-card {
+  background: var(--hero-gradient);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}
